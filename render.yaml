@@ -1,0 +1,43 @@
+# Paperly — Render blueprint (single Web Service; Django serves API + built SPA)
+#
+# Usage:
+#   1. Push the repository (backend/ + client/) to a git provider (GitHub/GitLab).
+#   2. In Render, create a NEW Web Service from the repo (or import this render.yaml).
+#   3. Set the root directory to "/" and use the build/start commands below.
+#   4. Add the environment variables listed at the bottom of this file.
+#
+# Note: this uses the render.yaml spec. If you create the service manually,
+# use the same Build and Start commands below.
+
+services:
+  - type: web
+    name: paperly
+    runtime: python
+    plan: free
+    buildCommand: |
+      cd backend && pip install -r requirements.txt && cd ../client && npm install && npm run build && cd ../backend && python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py seed
+    startCommand: cd backend && gunicorn paperly.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: DATABASE_URL
+        sync: false # point this at a Render Postgres instance
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.smtp.EmailBackend"
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
